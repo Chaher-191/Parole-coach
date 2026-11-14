@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+/* ---- Design tokens ------------------------------------------------------
+   Thème clair par défaut ; sombre selon l'OS, ou forcé via data-theme. */
+:root {
+  color-scheme: light;
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f1efea;
+  --border: #e3e0d8;
+  --text: #1b1a18;
+  --text-muted: #5d5b55;
+  --accent: #2a5bd7;
+  --accent-hover: #2149b3;
+  --accent-fg: #ffffff;
+  --accent-soft: #e8eefc;
+  --success: #1d7a46;
+  --success-soft: #e3f3ea;
+  --warning: #9a6200;
+  --warning-soft: #fdf1d8;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --demo: #7a3fb0;
+  --demo-soft: #f3eafb;
+  --chart-1: #2a78d6;
+  --chart-grid: #e7e5df;
+  --shadow: 0 1px 2px rgb(20 20 15 / 0.05), 0 2px 8px rgb(20 20 15 / 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #131312;
+    --surface: #1c1c1a;
+    --surface-2: #252522;
+    --border: #34332f;
+    --text: #f0efec;
+    --text-muted: #b3b1a9;
+    --accent: #7b9cf5;
+    --accent-hover: #9ab3f8;
+    --accent-fg: #0f1730;
+    --accent-soft: #1f2a48;
+    --success: #5cc98a;
+    --success-soft: #16301f;
+    --warning: #e9b44c;
+    --warning-soft: #33280f;
+    --danger: #f2877c;
+    --danger-soft: #3a1714;
+    --demo: #c9a2f0;
+    --demo-soft: #2c2038;
+    --chart-1: #3987e5;
+    --chart-grid: #2e2d2a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131312;
+  --surface: #1c1c1a;
+  --surface-2: #252522;
+  --border: #34332f;
+  --text: #f0efec;
+  --text-muted: #b3b1a9;
+  --accent: #7b9cf5;
+  --accent-hover: #9ab3f8;
+  --accent-fg: #0f1730;
+  --accent-soft: #1f2a48;
+  --success: #5cc98a;
+  --success-soft: #16301f;
+  --warning: #e9b44c;
+  --warning-soft: #33280f;
+  --danger: #f2877c;
+  --danger-soft: #3a1714;
+  --demo: #c9a2f0;
+  --demo-soft: #2c2038;
+  --chart-1: #3987e5;
+  --chart-grid: #2e2d2a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-demo: var(--demo);
+  --color-demo-soft: var(--demo-soft);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shadow-card: var(--shadow);
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.55;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in { animation: fade-up 0.22s ease-out both; }
+
+@keyframes typing {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+.typing-dot { animation: typing 1.2s infinite ease-in-out; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

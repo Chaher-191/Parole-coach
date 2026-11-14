@@ -1,0 +1,10 @@
+{
+  "name": "Parole — coach de communication orale",
+  "short_name": "Parole",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f3",
+  "theme_color": "#2a5bd7",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
