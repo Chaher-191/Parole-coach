@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleStop, FlaskConical, Mic, ShieldCheck, Sparkles, Square, Volume2, VolumeX } from "lucide-react";
+import { CircleStop, FlaskConical, MessageCircleQuestion, Mic, ShieldCheck, Sparkles, Square, Volume2, VolumeX } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { Exchange, InputMode, Message, SessionDetail, Topic, User } from "../api/types";
 import Composer from "../components/Composer";
@@ -93,8 +93,20 @@ function TopicPicker({ onStarted }: { onStarted: (s: SessionDetail) => void }) {
 
   return (
     <>
-      <PageHeader title="Nouvelle conversation" subtitle="Choisissez un sujet. Le coach vous laisse développer vos idées et garde ses remarques détaillées pour la fin." />
+      <PageHeader title="Nouvelle conversation" subtitle="Le coach vous demande de quoi vous voulez parler, ou vous choisissez vous-même un sujet ci-dessous." />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
+      <Card className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="flex items-center gap-2 font-semibold">
+            <MessageCircleQuestion className="size-5 text-accent" aria-hidden /> Laisser le coach me demander
+          </h2>
+          <p className="mt-1 text-sm text-muted">Il vous demande si vous avez un sujet en tête et, sinon, vous en propose quelques-uns.</p>
+        </div>
+        <Button onClick={() => start({}, "open")} loading={starting === "open"} disabled={starting !== null && starting !== "open"} className="shrink-0">
+          Démarrer la conversation
+        </Button>
+      </Card>
+      <p className="mb-3 text-sm font-medium text-muted">Ou choisissez vous-même :</p>
       <Card className="mb-6">
         <form
           className="flex flex-col gap-3 sm:flex-row"
@@ -104,7 +116,7 @@ function TopicPicker({ onStarted }: { onStarted: (s: SessionDetail) => void }) {
           }}
         >
           <label htmlFor="custom" className="sr-only">Sujet libre</label>
-          <input id="custom" className={inputClass} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Ou proposez votre propre sujet…" maxLength={200} />
+          <input id="custom" className={inputClass} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Proposez votre propre sujet…" maxLength={200} />
           <Button type="submit" disabled={!custom.trim()} loading={starting === "custom"} className="shrink-0">
             Commencer
           </Button>

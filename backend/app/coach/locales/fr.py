@@ -66,6 +66,21 @@ KICKOFF = (
     "phrases, par une question ouverte qui invite l'utilisateur à donner son avis ou à raconter."
 )
 
+# Séance démarrée sans sujet : le coach demande d'abord à l'utilisateur de quoi il veut parler.
+OPEN_TOPIC_BRIEF = (
+    "aucun sujet imposé : l'utilisateur choisit le sujet au début de la séance, "
+    "avec ton aide s'il n'a pas d'idée"
+)
+
+KICKOFF_OPEN = (
+    "[Message technique de l'application, non écrit par l'utilisateur] La séance commence, "
+    "sans sujet imposé. Salue l'utilisateur en une phrase, puis demande-lui s'il a un sujet "
+    "en tête. Ajoute que, sinon, il peut choisir parmi ces sujets, que tu cites tels quels :\n"
+    "{suggestions}\n"
+    "Ensuite, mène la conversation sur le sujet qu'il choisit. S'il ne choisit pas, propose-lui "
+    "le premier sujet de la liste."
+)
+
 ANALYSIS_SYSTEM = """Tu es un spécialiste de la pédagogie de l'expression orale. Tu analyses les \
 interventions d'un utilisateur à la fin d'une séance de conversation avec son coach.
 

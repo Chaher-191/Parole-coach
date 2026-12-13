@@ -24,11 +24,23 @@ _SCRIPT = [
 ]
 
 
+def _open_opening(kickoff: str) -> str:
+    """Ouverture pré-écrite d'une séance sans sujet : reprend les sujets proposés."""
+    suggestions = [line[2:].strip() for line in kickoff.splitlines() if line.startswith("- ")]
+    listed = " ; ".join(f"« {s} »" for s in suggestions)
+    return (
+        "Bonjour et bienvenue dans cette séance de démonstration ! Avez-vous un sujet en tête "
+        f"aujourd'hui ? Sinon, vous pouvez choisir parmi ceux-ci : {listed}."
+    )
+
+
 class DemoScriptProvider:
     name = "demo-script"
 
     def chat(self, system: str, turns: list[ChatTurn], *, max_tokens: int = 2000) -> AIReply:
         assistant_turns = sum(1 for t in turns if t.role == "assistant")
+        if assistant_turns == 0 and turns and "sans sujet imposé" in turns[0].content:
+            return AIReply(text=_open_opening(turns[0].content), provider=self.name, scripted=True)
         text = _SCRIPT[min(assistant_turns, len(_SCRIPT) - 1)]
         return AIReply(text=text, provider=self.name, scripted=True)
 

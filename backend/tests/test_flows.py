@@ -206,3 +206,34 @@ def test_auth_validation(client):
     assert client.post("/api/auth/login", json={"email": "carol@example.com", "password": "mauvais"}).status_code == 401
     assert client.post("/api/auth/login", json={"email": "CAROL@example.com", "password": "motdepasse-solide"}).status_code == 200
     assert client.get("/api/me", headers={"Authorization": "Bearer faux.jeton"}).status_code == 401
+
+
+def test_open_session_coach_asks_for_topic(client, fake_ai):
+    """Sans sujet choisi, le coach demande le sujet et propose trois thèmes, toujours les mêmes."""
+    h = register(client)
+    r = client.post("/api/sessions", json={}, headers=h)
+    assert r.status_code == 201, r.text
+    session = r.json()
+    assert session["topic_title"] == "Sujet choisi avec le coach"
+
+    opening = fake_ai.calls[-1][0].content
+    assert "sans sujet imposé" in opening
+    suggestions = [line for line in opening.splitlines() if line.startswith("- ")]
+    assert len(suggestions) == 3
+
+    client.post(f"/api/sessions/{session['id']}/messages", json={"content": "Je n'ai pas d'idée."}, headers=h)
+    assert fake_ai.calls[-1][0].content == opening  # mêmes propositions à chaque échange
+
+    # Un sujet personnalisé garde l'ouverture classique.
+    r = client.post("/api/sessions", json={"custom_topic": "Mon métier"}, headers=h)
+    assert r.json()["topic_title"] == "Mon métier"
+    assert "Sujet choisi : « Mon métier »" in fake_ai.calls[-1][0].content
+
+
+def test_open_session_in_demo_mode_lists_topics(client):
+    r = client.post("/api/auth/demo")
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    session = client.post("/api/sessions", json={}, headers=h).json()
+    opening = session["messages"][0]["content"]
+    assert "Avez-vous un sujet en tête" in opening
+    assert opening.count("« ") == 3

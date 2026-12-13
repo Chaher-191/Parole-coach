@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 
 from ..ai.base import AIProvider, ChatTurn
 from ..analysis.engine import analyze_session
-from ..coach.persona import build_chat_system_prompt, kickoff_message
-from ..coach.topics import get_topic
+from ..coach.persona import build_chat_system_prompt, kickoff_message, open_kickoff_message, open_topic_brief
+from ..coach.topics import OPEN_TOPIC_TITLE, get_topic, suggest_topics
 from ..models import (
     CoachSession,
     ContentSource,
@@ -36,8 +36,14 @@ def compute_active_seconds(session: CoachSession, until: datetime | None = None)
     return int(sum(min((b - a).total_seconds(), ACTIVE_GAP_CAP_SECONDS) for a, b in zip(stamps, stamps[1:])))
 
 
+def is_open_session(session: CoachSession) -> bool:
+    """Séance sans sujet choisi à l'avance : le coach demande le sujet à l'utilisateur."""
+    return session.topic_id is None and session.topic_title == OPEN_TOPIC_TITLE
+
+
 def system_prompt_for(session: CoachSession, user: User) -> str:
     topic = get_topic(session.topic_id)
+    brief = topic.brief if topic else (open_topic_brief(user.language) if is_open_session(session) else None)
     return build_chat_system_prompt(
         language=user.language,
         display_name=user.display_name,
@@ -45,13 +51,18 @@ def system_prompt_for(session: CoachSession, user: User) -> str:
         goal=user.main_goal,
         correction_style=user.correction_style,
         topic_title=session.topic_title,
-        topic_brief=topic.brief if topic else None,
+        topic_brief=brief,
     )
 
 
 def conversation_turns(session: CoachSession, user: User) -> list[ChatTurn]:
     """Historique envoyé au modèle. Le message d'ouverture technique n'est pas stocké."""
-    turns = [ChatTurn("user", kickoff_message(user.language, session.topic_title))]
+    if is_open_session(session):
+        suggestions = [t.title for t in suggest_topics(seed=session.id)]
+        kickoff = open_kickoff_message(user.language, suggestions)
+    else:
+        kickoff = kickoff_message(user.language, session.topic_title)
+    turns = [ChatTurn("user", kickoff)]
     for m in session.messages:
         role = "user" if m.role == MessageRole.user else "assistant"
         if turns and turns[-1].role == role:
@@ -72,7 +83,7 @@ def start_session(
     session = CoachSession(
         user_id=user.id,
         topic_id=topic.id if topic else None,
-        topic_title=topic.title if topic else (custom_topic or "Conversation libre").strip()[:200],
+        topic_title=topic.title if topic else ((custom_topic or "").strip()[:200] or OPEN_TOPIC_TITLE),
         topic_category=topic.category if topic else "libre",
         is_demo=user.is_demo,
     )

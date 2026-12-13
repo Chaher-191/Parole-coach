@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from dataclasses import asdict, dataclass
 
 
@@ -54,3 +55,16 @@ def get_topic(topic_id: str | None) -> Topic | None:
 
 def list_topics() -> list[dict]:
     return [asdict(t) | {"category_label": CATEGORIES[t.category]} for t in TOPICS]
+
+
+# Titre d'une séance démarrée sans sujet : le coach demande à l'utilisateur ce qu'il veut aborder.
+OPEN_TOPIC_TITLE = "Sujet choisi avec le coach"
+
+
+def suggest_topics(seed: int, count: int = 3) -> list[Topic]:
+    """Quelques sujets à proposer quand l'utilisateur n'en a pas.
+
+    Le tirage dépend de la séance (``seed``) : il reste identique à chaque échange,
+    puisque le message d'ouverture est reconstruit à chaque appel au modèle.
+    """
+    return random.Random(seed).sample(TOPICS, k=min(count, len(TOPICS)))

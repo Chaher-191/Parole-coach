@@ -73,6 +73,15 @@ def kickoff_message(language: str, topic_title: str) -> str:
     return _locale(language).KICKOFF.format(topic=topic_title)
 
 
+def open_kickoff_message(language: str, suggestions: list[str]) -> str:
+    """Message technique d'ouverture quand l'utilisateur laisse le coach lui demander son sujet."""
+    return _locale(language).KICKOFF_OPEN.format(suggestions="\n".join(f"- {s}" for s in suggestions))
+
+
+def open_topic_brief(language: str) -> str:
+    return _locale(language).OPEN_TOPIC_BRIEF
+
+
 def analysis_system_prompt(language: str, profile: CoachProfile = DEFAULT_PROFILE) -> str:
     return _locale(language).ANALYSIS_SYSTEM.format(axes=profile.priority_axes)
 
