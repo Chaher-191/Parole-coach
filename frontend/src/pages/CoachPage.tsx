@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleStop, FlaskConical, Mic, ShieldCheck, Sparkles } from "lucide-react";
+import { CircleStop, FlaskConical, Mic, ShieldCheck, Sparkles, Square, Volume2, VolumeX } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import type { Exchange, InputMode, Message, SessionDetail, Topic, User } from "../api/types";
 import Composer from "../components/Composer";
 import { Alert, Badge, Button, Card, PageHeader, Spinner, cx, inputClass } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { formatTime } from "../lib/format";
-import { useApi } from "../lib/hooks";
+import { useApi, useCoachVoice } from "../lib/hooks";
 
 type CoachState = "idle" | "thinking" | "error";
 
@@ -133,7 +133,13 @@ function TopicPicker({ onStarted }: { onStarted: (s: SessionDetail) => void }) {
   );
 }
 
-function Bubble({ m }: { m: Message }) {
+interface BubbleVoice {
+  speaking: boolean;
+  onPlay: () => void;
+  onStop: () => void;
+}
+
+function Bubble({ m, voice }: { m: Message; voice?: BubbleVoice }) {
   const mine = m.role === "user";
   return (
     <li className={cx("animate-in flex", mine ? "justify-end" : "justify-start")}>
@@ -153,6 +159,17 @@ function Bubble({ m }: { m: Message }) {
             </span>
           )}
           <span>{formatTime(m.created_at)}</span>
+          {voice && (
+            <button
+              type="button"
+              onClick={voice.speaking ? voice.onStop : voice.onPlay}
+              className="ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-surface-2 hover:text-ink"
+              aria-label={voice.speaking ? "Arrêter la lecture" : "Réécouter ce message"}
+            >
+              {voice.speaking ? <Square className="size-3" aria-hidden /> : <Volume2 className="size-3" aria-hidden />}
+              {voice.speaking ? "Arrêter" : "Écouter"}
+            </button>
+          )}
         </p>
       </div>
     </li>
@@ -169,6 +186,21 @@ function Conversation({ initial }: { initial: SessionDetail }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const userTurns = messages.filter((m) => m.role === "user").length;
+  const voice = useCoachVoice();
+  const { enabled: voiceOn, speak, stop: stopVoice } = voice;
+  const spokenUpTo = useRef<number | null>(null);
+
+  // Lit à voix haute chaque nouvelle réponse du coach (et l'ouverture d'une séance qui vient de démarrer).
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (spokenUpTo.current === null) {
+      // Premier affichage : on ne relit pas une séance reprise après un rechargement.
+      spokenUpTo.current = userTurns === 0 ? -1 : last?.id ?? -1;
+    }
+    if (!last || last.role !== "assistant" || last.id <= 0 || last.id === spokenUpTo.current) return;
+    spokenUpTo.current = last.id;
+    if (voiceOn) speak(last.id, last.content);
+  }, [messages, userTurns, voiceOn, speak]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -196,6 +228,7 @@ function Conversation({ initial }: { initial: SessionDetail }) {
   }
 
   async function end() {
+    stopVoice();
     setEnding(true);
     setError(null);
     try {
@@ -217,6 +250,18 @@ function Conversation({ initial }: { initial: SessionDetail }) {
           <h1 className="truncate text-xl font-semibold">{initial.topic_title}</h1>
         </div>
         <div className="flex items-center gap-3">
+          {voice.supported && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={voice.toggle}
+              aria-pressed={voiceOn}
+              title={voiceOn ? "Couper la voix du coach" : "Activer la voix du coach"}
+            >
+              {voiceOn ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+              {voiceOn ? "Voix activée" : "Voix coupée"}
+            </Button>
+          )}
           <span className="flex items-center gap-2 text-sm text-muted" role="status" aria-live="polite">
             <span className={cx("size-2.5 rounded-full", state === "error" ? "bg-danger" : state === "thinking" || ending ? "animate-pulse bg-warning" : "bg-success")} aria-hidden />
             {statusLabel}
@@ -249,7 +294,17 @@ function Conversation({ initial }: { initial: SessionDetail }) {
       )}
 
       <ol className="flex flex-1 flex-col gap-4 pb-4" aria-label="Conversation" aria-live="polite">
-        {messages.map((m) => <Bubble key={m.id} m={m} />)}
+        {messages.map((m) => (
+          <Bubble
+            key={m.id}
+            m={m}
+            voice={
+              voice.supported && m.role === "assistant" && m.id > 0
+                ? { speaking: voice.speakingId === m.id, onPlay: () => speak(m.id, m.content), onStop: stopVoice }
+                : undefined
+            }
+          />
+        ))}
         {state === "thinking" && (
           <li className="flex" aria-label="Le coach rédige sa réponse">
             <div className="flex gap-1 rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3.5">
@@ -262,7 +317,7 @@ function Conversation({ initial }: { initial: SessionDetail }) {
 
       <div className="sticky bottom-20 z-10 bg-bg pb-2 pt-2 lg:bottom-0 lg:pb-6">
         {error && <div className="mb-2"><Alert>{error}</Alert></div>}
-        <Composer value={draft} onChange={setDraft} onSubmit={send} busy={state === "thinking"} disabled={ending} />
+        <Composer value={draft} onChange={setDraft} onSubmit={send} busy={state === "thinking"} disabled={ending} onListenStart={stopVoice} />
       </div>
     </div>
   );

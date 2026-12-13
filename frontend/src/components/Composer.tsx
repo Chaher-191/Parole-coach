@@ -13,13 +13,15 @@ interface Props {
   placeholder?: string;
   submitLabel?: string;
   maxLength?: number;
+  /** Appelé quand la dictée démarre (par exemple pour couper la voix du coach). */
+  onListenStart?: () => void;
 }
 
 /**
  * Saisie clavier + dictée. La transcription s'inscrit dans le champ :
  * l'utilisateur la relit et la corrige AVANT l'envoi (jamais d'envoi automatique).
  */
-export default function Composer({ value, onChange, onSubmit, disabled, busy, placeholder, submitLabel = "Envoyer", maxLength = 4000 }: Props) {
+export default function Composer({ value, onChange, onSubmit, disabled, busy, placeholder, submitLabel = "Envoyer", maxLength = 4000, onListenStart }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const stableOnChange = useCallback((t: string) => onChange(t), [onChange]);
   const dictation = useDictation(stableOnChange);
@@ -70,7 +72,13 @@ export default function Composer({ value, onChange, onSubmit, disabled, busy, pl
         {dictation.supported && (
           <button
             type="button"
-            onClick={() => (dictation.listening ? dictation.stop() : dictation.start(value))}
+            onClick={() => {
+              if (dictation.listening) dictation.stop();
+              else {
+                onListenStart?.();
+                dictation.start(value);
+              }
+            }}
             disabled={disabled}
             className={cx(
               "grid size-11 shrink-0 place-items-center rounded-xl transition-colors",
